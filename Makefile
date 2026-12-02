@@ -28,16 +28,10 @@ TEST_INPUT_2 := test_inputs/day$(D)_part2.txt
 SOURCES := $(wildcard $(SRC_DIR)/*.cpp)
 DEPS := $(SOURCES) $(wildcard $(SRC_DIR)/*.hpp include/*.hpp) compile_flags.txt
 
-# Runs binary $(1) on the test input(s), honouring PART.
+# Runs binary $(1) on the test inputs, honouring PART.
 define run_tests
-@one='$(TEST_INPUT)'; two='$(TEST_INPUT)'; \
-if [ -s '$(TEST_INPUT_2)' ]; then two='$(TEST_INPUT_2)'; fi; \
-for part in $(or $(PART),1 2); do \
-  if [ $$part = 1 ]; then file=$$one; else file=$$two; fi; \
-  if [ ! -s $$file ]; then echo "$$file is empty. Copy the example, then: make paste DAY=$(N)"; exit 1; fi; \
-  echo "== day $(D), $$file"; \
-  $(1) $$file $$part || exit 1; \
-done
+@echo '== day $(D)'
+@scripts/run_tests.sh $(1) $(D) $(or $(PART),1 2)
 endef
 
 .DEFAULT_GOAL := help
@@ -50,7 +44,8 @@ help:
 	@echo '  make open           open the puzzle page'
 	@echo '  make paste          save the clipboard as the test input'
 	@echo '  make paste PART=2   save the clipboard as a separate part 2 test input'
-	@echo '  make test1 / test2  run part 1 / 2 on the test input'
+	@echo '  make paste NAME=x EXPECT="16 -"  save an extra example with its answers'
+	@echo '  make test1 / test2  check part 1 / 2 on the test inputs'
 	@echo '  make run1 / run2    run part 1 / 2 on the full input'
 	@echo '  make test / run     run both parts'
 	@echo '  make debug          test input with address and UB sanitizers (takes PART)'
@@ -81,12 +76,15 @@ new: check-day
 input: check-day
 	@scripts/fetch_input.sh $(YEAR) $(N) $(INPUT)
 
+# NAME=x adds an extra example. EXPECT="<part 1> <part 2>" records the answers.
 # Refuses to overwrite a non-empty file unless FORCE=1.
 paste: check-src check-part
-	@file='$(if $(filter 2,$(PART)),$(TEST_INPUT_2),$(TEST_INPUT))'; \
+	@case '$(NAME)' in *[!A-Za-z0-9_-]*) echo "Invalid NAME '$(NAME)'"; exit 1 ;; esac
+	@file='$(if $(NAME),test_inputs/day$(D)/$(NAME).txt,$(if $(filter 2,$(PART)),$(TEST_INPUT_2),$(TEST_INPUT)))'; \
 	if [ -s $$file ] && [ '$(FORCE)' != 1 ]; then echo "$$file is not empty. Add FORCE=1 to overwrite."; exit 1; fi; \
-	mkdir -p test_inputs; pbpaste > $$file; \
-	echo "Saved $$file:"; cat $$file; echo
+	mkdir -p $$(dirname $$file); pbpaste > $$file; \
+	echo "Saved $$file:"; cat $$file; echo; \
+	if [ -n '$(EXPECT)' ]; then echo '$(EXPECT)' > $${file%.txt}.expected; echo 'Expected: $(EXPECT)'; fi
 
 open: check-day
 	@open 'https://adventofcode.com/$(YEAR)/day/$(N)'

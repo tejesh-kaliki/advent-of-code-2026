@@ -6,6 +6,8 @@
 
 #include "aoc.hpp"
 
+namespace {
+
 // Input is the program robot follows. The waypoints are "roygbv" repeated
 using Input = std::string;
 constexpr std::string_view kWaypoints = "roygbv";
@@ -72,5 +74,7 @@ std::optional<int> solvePart2(const Input& input) {
   // All inputs are 'r'
   return length * kCycle;
 }
+
+} // namespace
 
 int main(int argc, char** argv) { return aoc::run(argc, argv, parseInput, solvePart1, solvePart2); }
