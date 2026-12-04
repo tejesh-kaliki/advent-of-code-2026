@@ -35,7 +35,11 @@ int run(int argc, char** argv, Parser parse, Solver1 part1, Solver2 part2) {
     return 1;
   }
 
+  // Includes reading the file, since the parser pulls from the stream.
+  const auto start = std::chrono::steady_clock::now();
   const auto input = parse(file);
+  const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
+  std::cout << "Parse  (" << elapsed.count() << " ms)\n";
 
   if (part != "2") runPart(1, input, part1);
   if (part != "1") runPart(2, input, part2);
