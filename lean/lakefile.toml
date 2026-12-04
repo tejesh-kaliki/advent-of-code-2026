@@ -1,0 +1,4 @@
+name = "aoc"
+
+[[lean_lib]]
+name = "Day02"
