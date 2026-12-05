@@ -1,6 +1,5 @@
 #include <algorithm>
-#include <bit>
-#include <bitset>
+#include <cstdint>
 #include <cstdint>
 #include <iostream>
 #include <optional>
@@ -26,11 +25,7 @@ struct Command {
   uint8_t src;
   uint8_t dst;
 
-  // Debug
-  std::string original_input;
-
   Command(const std::string& input) {
-    original_input = input;
     switch (input[1]) {
       case 'o': op = Operation::Octal; break;
       case 'b': op = Operation::Baskspace; break;
@@ -96,14 +91,12 @@ Input parseInput(std::istream& in) {
   return lines;
 }
 
-std::set<int> nextIterationValues(const Input& input, const std::set<int>& values, bool atmost4Digit = false) {
+std::set<int> nextIterationValues(const Input& input, const std::set<int>& values) {
   std::set<int> newValues;
 
   for (auto& i : input) {
     for (auto num : values) {
-      int res = i.apply(num);
-      if ((atmost4Digit && res > 9999)) continue;
-      newValues.insert(res);
+      newValues.insert(i.apply(num));
     }
   }
 
@@ -129,31 +122,47 @@ std::optional<int> solvePart1(const Input& input) {
   return result;
 }
 
+// `out` is overwritten and must not be the same vector as `prevIter`.
+void nextIterationEntries(const Input& input, const std::vector<bool>& prevIter, const std::vector<bool>& values,
+                          std::vector<bool>& out) {
+  std::fill(out.begin(), out.end(), false);
+
+  for (size_t i = 0; i < prevIter.size(); i++) {
+    if (!prevIter[i]) continue;
+    for (auto& cmd : input) {
+      int res = cmd.apply(i);
+      if (res < int(values.size()) && !values[res]) out[res] = true;
+    }
+  }
+}
+
 std::optional<long long> solvePart2(const Input& input) {
-  // Values possible by atmost 3 buttons
-  std::set<int> values;
-  values.insert(0);
-  std::set<int> newValues = values;
+  std::vector<bool> values(10000);
+  std::vector<bool> frontier(10000);
+  std::vector<bool> next(10000);
+  values[0] = true;
+  frontier[0] = true;
+  int count = 1;
 
   // Iteration 1
   while (true) {
-    newValues = nextIterationValues(input, newValues, true);
-    size_t before = values.size();
+    nextIterationEntries(input, frontier, values, next);
+    int before = count;
 
-    std::set<int> newNumbers;
-    std::set_difference(newValues.begin(), newValues.end(), values.begin(), values.end(),
-                        std::inserter(newNumbers, newNumbers.begin()));
+    for (size_t i = 0; i < values.size(); i++) {
+      if (next[i]) {
+        values[i] = true;
+        count++;
+      }
+    }
 
-    values.insert(newValues.begin(), newValues.end());
-    size_t after = values.size();
-
-    newValues = newNumbers;
-    if (before == after) break;
+    if (before == count) break;
+    frontier.swap(next);
   }
 
   int result = 0;
-  for (int value : values) {
-    result += value;
+  for (size_t i = 0; i < values.size(); i++) {
+    result += values[i] * i;
   }
   return result;
 }
