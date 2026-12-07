@@ -3,14 +3,12 @@
 #include <chrono>
 #include <fstream>
 #include <iostream>
-#include <optional>
 #include <string>
 
 namespace aoc {
 
 // Runs one part and prints its answer. An empty optional means "not solved yet".
-template <typename Input, typename Solver>
-void runPart(int part, const Input& input, Solver solve) {
+template <typename Input, typename Solver> void runPart(int part, Input& input, Solver solve) {
   const auto start = std::chrono::steady_clock::now();
   const auto answer = solve(input);
   const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
@@ -37,7 +35,7 @@ int run(int argc, char** argv, Parser parse, Solver1 part1, Solver2 part2) {
 
   // Includes reading the file, since the parser pulls from the stream.
   const auto start = std::chrono::steady_clock::now();
-  const auto input = parse(file);
+  auto input = parse(file);
   const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
   std::cout << "Parse  (" << elapsed.count() << " ms)\n";
 
