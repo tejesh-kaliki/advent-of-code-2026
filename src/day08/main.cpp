@@ -36,17 +36,21 @@ Input parseInput(std::istream& in) {
 size_t resolveIndex(size_t n, size_t original) {
   if (n < original) throw std::runtime_error("Must not be called for n < original");
 
-  size_t diff = n - original + 1; // diff >= 1
+  size_t diff = n - original; // 0-based offset past the original, diff >= 0
 
-  // Need to find maximum x such that diff > x * (x+1) / 2
+  // Need to find the maximum x such that x * (x+1) / 2 <= diff
   //
-  // Optimization: This must be atleast sqrt(2*diff) - 1
-  size_t x = std::sqrt(2 * diff) - 1;
-  while (x * (x + 1) / 2 < diff) x++;
+  // Rearranged, that is x^2 + x - 2*diff <= 0. By the quadratic formula the roots are
+  //   (-1 ± sqrt(8*diff + 1)) / 2
+  // The parabola opens upward, so the inequality holds between the roots. The largest
+  // integer there is the positive root rounded down, which the conversion to size_t does.
+  //
+  // Precision: 8*diff + 1 converts to double exactly below 2^53, far above the sizes here.
+  size_t x = (std::sqrt(8 * diff + 1) - 1) / 2;
 
-  size_t diffFromWholeSum = diff - (x - 1) * (x) / 2 - 1;
+  size_t diffFromWholeSum = diff - x * (x + 1) / 2;
 
-  return 2 * (x - 1) - diffFromWholeSum;
+  return 2 * x - diffFromWholeSum;
 }
 
 char findCharAtN(const std::string& seed, size_t n) {
